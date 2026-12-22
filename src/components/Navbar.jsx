@@ -4,15 +4,17 @@ import { useEffect, useRef, useState } from "react";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ArrowUpRight } from "lucide-react";
-import RevealText from "@/components/RevealText";
-import { prefersReducedMotion } from "@/lib/motion";
+import { REVEAL_FROM, prefersReducedMotion } from "@/lib/motion";
 
 gsap.registerPlugin(useGSAP);
 
+const INITIAL_HIDDEN = { visibility: "hidden" };
+
 /**
- * Navbar — Quiet minimalist header paired with a 4-column GSAP curtain
- * navigation overlay and live photographic aperture preview.
- * All menu typography shares the site-wide RevealText blur-rise word reveal.
+ * Navbar — Quiet minimalist header paired with a slim right-side drawer
+ * over a softly blurred page backdrop. Renders only the 6 primary option names;
+ * hovering or focusing any option blurs the remaining five using the site's
+ * GSAP blur-ease language.
  */
 export default function Navbar({
   menuItems = [],
@@ -21,16 +23,15 @@ export default function Navbar({
   ready = true,
 }) {
   const rootRef = useRef(null);
-  const overlayRef = useRef(null);
-  const panelsRef = useRef([]);
-  const previewWrapRef = useRef(null);
+  const backdropRef = useRef(null);
+  const drawerRef = useRef(null);
+  const itemRefs = useRef([]);
   const lineTopRef = useRef(null);
   const lineBottomRef = useRef(null);
+  const initializedRef = useRef(false);
   const [scrolled, setScrolled] = useState(false);
-  const [hoveredIdx, setHoveredIdx] = useState(0);
 
-  // Scroll state: stay light-on-film while over the full-screen Hero, then
-  // switch to dark-on-white backdrop once scrolling past the hero viewport.
+  // Track scroll threshold past hero viewport
   useEffect(() => {
     const onScroll = () => {
       const threshold = Math.max(window.innerHeight - 72, 320);
@@ -45,7 +46,7 @@ export default function Navbar({
     };
   }, []);
 
-  // Escape closes menu
+  // Escape closes drawer
   useEffect(() => {
     if (!open) return;
     const onKey = (e) => {
@@ -55,11 +56,44 @@ export default function Navbar({
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onOpenChange]);
 
-  // Morph menu lines + animate 4-panel curtain overlay
+  // Morph menu lines + animate backdrop blur and right-side drawer
   useGSAP(
     () => {
+      const backdrop = backdropRef.current;
+      const drawer = drawerRef.current;
+      const items = itemRefs.current.filter(Boolean);
+      if (!backdrop || !drawer) return;
+
+      gsap.killTweensOf([backdrop, drawer, ...items]);
+
+      // Set initial closed state cleanly without running a close animation on mount
+      if (!initializedRef.current) {
+        initializedRef.current = true;
+        if (!open) {
+          gsap.set(backdrop, { autoAlpha: 0, pointerEvents: "none" });
+          gsap.set(drawer, {
+            autoAlpha: 0,
+            xPercent: 100,
+            x: 0,
+            pointerEvents: "none",
+          });
+          gsap.set(items, { opacity: 0 });
+          return;
+        }
+      }
+
       if (prefersReducedMotion()) {
-        gsap.set(overlayRef.current, { autoAlpha: open ? 1 : 0 });
+        gsap.set(backdrop, {
+          autoAlpha: open ? 1 : 0,
+          pointerEvents: open ? "auto" : "none",
+        });
+        gsap.set(drawer, {
+          autoAlpha: open ? 1 : 0,
+          xPercent: open ? 0 : 100,
+          x: 0,
+          pointerEvents: open ? "auto" : "none",
+        });
+        gsap.set(items, { opacity: 1, y: 0, x: 0, filter: "none" });
         return;
       }
 
@@ -78,28 +112,43 @@ export default function Navbar({
         });
 
         const tl = gsap.timeline();
-        tl.set(overlayRef.current, { autoAlpha: 1, pointerEvents: "auto" })
+        tl.set([backdrop, drawer], { pointerEvents: "auto" })
           .fromTo(
-            panelsRef.current,
-            { scaleY: 0, transformOrigin: "top" },
-            {
-              scaleY: 1,
-              duration: 0.65,
-              stagger: 0.045,
-              ease: "power4.inOut",
-            }
-          )
-          .fromTo(
-            previewWrapRef.current,
-            { autoAlpha: 0, y: 18, scale: 0.98 },
+            backdrop,
+            { autoAlpha: 0 },
             {
               autoAlpha: 1,
-              y: 0,
-              scale: 1,
-              duration: 0.55,
-              ease: "power3.out",
+              duration: 0.45,
+              ease: "power2.out",
             },
-            "-=0.25"
+            0
+          )
+          .fromTo(
+            drawer,
+            { autoAlpha: 1, xPercent: 100, x: 0 },
+            {
+              autoAlpha: 1,
+              xPercent: 0,
+              x: 0,
+              duration: 0.58,
+              ease: "power4.out",
+            },
+            0
+          )
+          .fromTo(
+            items,
+            { ...REVEAL_FROM, x: 0 },
+            {
+              opacity: 1,
+              y: 0,
+              x: 0,
+              filter: "blur(0px)",
+              duration: 0.62,
+              stagger: 0.045,
+              ease: "power3.out",
+              clearProps: "filter",
+            },
+            0.16
           );
       } else {
         gsap.to(lineTopRef.current, {
@@ -116,28 +165,80 @@ export default function Navbar({
         });
 
         const tl = gsap.timeline();
-        tl.to(previewWrapRef.current, {
-          autoAlpha: 0,
-          y: 10,
-          duration: 0.25,
-          ease: "power2.in",
-        })
+        tl.set([backdrop, drawer], { pointerEvents: "none" })
           .to(
-            panelsRef.current,
+            items,
             {
-              scaleY: 0,
-              transformOrigin: "bottom",
-              duration: 0.55,
-              stagger: { each: 0.035, from: "end" },
-              ease: "power4.inOut",
+              opacity: 0,
+              filter: "blur(8px)",
+              duration: 0.2,
+              ease: "power2.in",
             },
-            "-=0.1"
+            0
           )
-          .set(overlayRef.current, { autoAlpha: 0, pointerEvents: "none" });
+          .to(
+            drawer,
+            {
+              xPercent: 100,
+              x: 0,
+              duration: 0.42,
+              ease: "power3.inOut",
+            },
+            0.04
+          )
+          .to(
+            backdrop,
+            {
+              autoAlpha: 0,
+              duration: 0.38,
+              ease: "power2.inOut",
+            },
+            0.06
+          )
+          .set(drawer, { autoAlpha: 0 });
       }
     },
     { scope: rootRef, dependencies: [open] }
   );
+
+  // GSAP hover/focus blur across the 6 options
+  const handleItemActive = (activeIdx) => {
+    const items = itemRefs.current.filter(Boolean);
+    if (!items.length) return;
+
+    const reduced = prefersReducedMotion();
+    items.forEach((el, idx) => {
+      const isActive = idx === activeIdx;
+      gsap.to(el, {
+        opacity: isActive ? 1 : 0.28,
+        x: isActive && !reduced ? 8 : 0,
+        filter: reduced ? "none" : isActive ? "blur(0px)" : "blur(6px)",
+        duration: isActive ? 0.34 : 0.42,
+        ease: "power3.out",
+        overwrite: "auto",
+        onComplete:
+          isActive && !reduced
+            ? () => gsap.set(el, { clearProps: "filter" })
+            : undefined,
+      });
+    });
+  };
+
+  const handleListReset = () => {
+    const items = itemRefs.current.filter(Boolean);
+    if (!items.length) return;
+
+    const reduced = prefersReducedMotion();
+    gsap.to(items, {
+      opacity: 1,
+      x: 0,
+      filter: reduced ? "none" : "blur(0px)",
+      duration: 0.36,
+      ease: "power3.out",
+      overwrite: "auto",
+      clearProps: reduced ? undefined : "filter",
+    });
+  };
 
   const navigateTo = (href) => {
     onOpenChange?.(false);
@@ -149,11 +250,13 @@ export default function Navbar({
       } else if (target) {
         target.scrollIntoView({ behavior: "smooth" });
       }
-    }, 450);
+    }, 360);
   };
 
-  const activeItem = menuItems[hoveredIdx] || menuItems[0] || {};
-  const onHero = !scrolled && !open;
+  // Left logo stays crisp over hero film even while backdrop is open;
+  // right-side Close button always adopts dark-on-white inside the drawer.
+  const leftOnHero = !scrolled;
+  const rightOnHero = !scrolled && !open;
 
   return (
     <div ref={rootRef}>
@@ -179,7 +282,7 @@ export default function Navbar({
               }
             }}
             className={`font-display text-[15px] font-medium tracking-[-0.02em] transition-colors duration-200 ${
-              onHero ? "text-white" : "text-ink"
+              leftOnHero ? "text-white" : "text-ink"
             }`}
           >
             morrow
@@ -192,8 +295,10 @@ export default function Navbar({
                 e.preventDefault();
                 navigateTo("#partner");
               }}
-              className={`hidden items-center gap-1 font-body text-xs transition-colors duration-150 sm:inline-flex ${
-                onHero
+              className={`hidden items-center gap-1 font-body text-xs transition-[color,opacity] duration-200 sm:inline-flex ${
+                open ? "pointer-events-none opacity-0" : "opacity-100"
+              } ${
+                rightOnHero
                   ? "text-white/85 hover:text-white"
                   : "text-ink-secondary hover:text-ink"
               }`}
@@ -206,9 +311,9 @@ export default function Navbar({
               type="button"
               onClick={() => onOpenChange?.(!open)}
               aria-expanded={open}
-              aria-controls="morrow-navigation-overlay"
+              aria-controls="morrow-navigation-drawer"
               className={`inline-flex h-7 items-center gap-2 rounded-md border px-2.5 font-body text-[11px] font-medium transition-colors duration-150 active:scale-[0.98] ${
-                onHero
+                rightOnHero
                   ? "border-white/25 bg-white/15 text-white backdrop-blur-md hover:bg-white/25"
                   : "border-black/10 bg-white text-ink hover:bg-surface"
               }`}
@@ -218,13 +323,13 @@ export default function Navbar({
                 <span
                   ref={lineTopRef}
                   className={`block h-[1.5px] w-3 will-change-transform transition-colors duration-200 ${
-                    onHero ? "bg-white" : "bg-ink"
+                    rightOnHero ? "bg-white" : "bg-ink"
                   }`}
                 />
                 <span
                   ref={lineBottomRef}
                   className={`block h-[1.5px] w-3 will-change-transform transition-colors duration-200 ${
-                    onHero ? "bg-white" : "bg-ink"
+                    rightOnHero ? "bg-white" : "bg-ink"
                   }`}
                 />
               </span>
@@ -233,125 +338,52 @@ export default function Navbar({
         </div>
       </header>
 
-      {/* Fullscreen architectural 4-column GSAP curtain menu */}
+      {/* Soft blurred backdrop covering the page behind the drawer */}
+      <div
+        ref={backdropRef}
+        aria-hidden="true"
+        onClick={() => onOpenChange?.(false)}
+        style={INITIAL_HIDDEN}
+        className="fixed inset-0 z-30 bg-black/16 backdrop-blur-[10px]"
+      />
+
+      {/* Slim right-side drawer containing only the 6 primary option names */}
       <nav
-        id="morrow-navigation-overlay"
-        ref={overlayRef}
+        id="morrow-navigation-drawer"
+        ref={drawerRef}
         aria-label="Primary navigation"
-        style={{ visibility: "hidden", pointerEvents: "none" }}
-        className="fixed inset-0 z-30 flex flex-col justify-between overflow-hidden"
+        aria-hidden={!open}
+        style={INITIAL_HIDDEN}
+        className="fixed inset-y-0 right-0 z-[35] flex w-[min(86vw,390px)] flex-col justify-center border-l border-black/8 bg-white/95 px-8 pt-12 shadow-[-24px_0_64px_rgba(0,0,0,0.08)] backdrop-blur-xl sm:w-[420px] sm:px-11"
       >
-        {/* 4 staggered vertical panels */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 grid grid-cols-4"
+        <ul
+          className="flex flex-col"
+          onMouseLeave={handleListReset}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget)) {
+              handleListReset();
+            }
+          }}
         >
-          {[0, 1, 2, 3].map((idx) => (
-            <div
-              key={idx}
-              ref={(el) => (panelsRef.current[idx] = el)}
-              className="h-full border-r border-black/6 bg-white will-change-transform last:border-r-0"
-              style={{ transform: "scaleY(0)" }}
-            />
+          {menuItems.map((item, idx) => (
+            <li key={item.href} className="hairline-b first:hairline-t">
+              <a
+                ref={(el) => (itemRefs.current[idx] = el)}
+                href={item.href}
+                tabIndex={open ? 0 : -1}
+                onMouseEnter={() => handleItemActive(idx)}
+                onFocus={() => handleItemActive(idx)}
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigateTo(item.href);
+                }}
+                className="block py-4 font-display text-[clamp(1.85rem,2.8vw,2.45rem)] leading-[1.12] font-medium tracking-[-0.03em] text-ink will-change-[transform,opacity,filter] sm:py-5"
+              >
+                {item.label}
+              </a>
+            </li>
           ))}
-        </div>
-
-        {/* Overlay content */}
-        <div className="relative z-10 mx-auto flex h-full w-full max-w-[1440px] flex-col justify-between px-6 pt-24 pb-10 sm:px-10">
-          <div className="grid flex-1 grid-cols-1 items-center gap-10 lg:grid-cols-12">
-            {/* Editorial link index */}
-            <ul className="flex flex-col lg:col-span-7">
-              {menuItems.map((item, idx) => {
-                const isHovered = hoveredIdx === idx;
-                return (
-                  <li
-                    key={item.href}
-                    className="hairline-b first:hairline-t"
-                    onMouseEnter={() => setHoveredIdx(idx)}
-                  >
-                    <a
-                      href={item.href}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        navigateTo(item.href);
-                      }}
-                      className={`group flex items-baseline justify-between py-4 transition-opacity duration-200 sm:py-5 ${
-                        isHovered ? "opacity-100" : "opacity-55 hover:opacity-100"
-                      }`}
-                    >
-                      <div className="flex items-baseline gap-5 transition-transform duration-300 group-hover:translate-x-2">
-                        <span className="font-body text-xs text-ink-muted tabular-nums">
-                          {item.index}
-                        </span>
-                        <RevealText
-                          as="span"
-                          mode="manual"
-                          active={open}
-                          delay={0.18 + idx * 0.04}
-                          className="font-display text-3xl font-medium tracking-[-0.025em] text-ink sm:text-5xl"
-                        >
-                          {item.label}
-                        </RevealText>
-                      </div>
-                      <span className="hidden font-body text-xs text-ink-muted sm:inline-block">
-                        {item.note}
-                      </span>
-                    </a>
-                  </li>
-                );
-              })}
-            </ul>
-
-            {/* Framed photographic aperture preview */}
-            <div
-              ref={previewWrapRef}
-              className="hidden lg:col-span-5 lg:flex lg:flex-col lg:items-end"
-            >
-              <div className="w-full max-w-md overflow-hidden rounded-2xl border border-black/8 bg-surface p-3">
-                <div className="relative aspect-[4/5] w-full overflow-hidden rounded-xl bg-surface-raised">
-                  {activeItem.image && (
-                    <img
-                      key={activeItem.image}
-                      src={activeItem.image}
-                      alt={activeItem.label || "Morrow field work"}
-                      className="h-full w-full object-cover transition-transform duration-700 ease-out hover:scale-[1.02]"
-                    />
-                  )}
-                </div>
-                <div className="mt-3 flex items-baseline justify-between px-1">
-                  <span className="font-display text-sm font-medium text-ink">
-                    {activeItem.chapter || "Boston, MA"}
-                  </span>
-                  <span className="font-body text-xs text-ink-muted">
-                    {activeItem.note}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Menu footer strip */}
-          <div className="hairline-t flex flex-col justify-between gap-4 pt-6 text-xs text-ink-muted sm:flex-row sm:items-center">
-            <RevealText
-              as="p"
-              mode="manual"
-              active={open}
-              delay={0.35}
-              className="font-body text-xs text-ink-secondary"
-            >
-              112 South St, Boston, MA 02111 · 501(c)(3) Humanitarian Trust
-            </RevealText>
-            <RevealText
-              as="p"
-              mode="manual"
-              active={open}
-              delay={0.4}
-              className="font-body text-xs text-ink-muted"
-            >
-              Boston · Detroit · Savannah · Nairobi · Arusha
-            </RevealText>
-          </div>
-        </div>
+        </ul>
       </nav>
     </div>
   );
