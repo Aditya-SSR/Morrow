@@ -3,126 +3,231 @@
 import { useRef } from "react";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
-import { SplitText } from "gsap/SplitText";
+import { CustomEase } from "gsap/CustomEase";
 import { prefersReducedMotion } from "@/lib/motion";
 
-gsap.registerPlugin(useGSAP, SplitText);
+gsap.registerPlugin(useGSAP, CustomEase);
 
-const SENTENCES = [
-  "What did you want to become when you were younger?",
-  "And who helped you believe it was possible?",
-  "Not everyone has someone to ask.",
-  "We want to change that.",
+const DEPTH_LAYERS = [
+  { z: -6, color: "rgba(17,17,16,0.16)" },
+  { z: -4.5, color: "rgba(17,17,16,0.26)" },
+  { z: -3, color: "rgba(17,17,16,0.40)" },
+  { z: -1.5, color: "rgba(17,17,16,0.58)" },
+  { z: 0, color: "rgba(17,17,16,0.78)" },
+  { z: 1.5, color: "rgba(17,17,16,0.90)" },
 ];
 
 /**
- * Preloader — introduces the site through four statements instead of a counter.
- * A bare cream field, one sentence at a time. Each reveals word-by-word with a
- * clean blur-fade, holds, then dissolves before the next. When the last clears,
- * the overlay wipes up and hands off to the hero via onComplete so the whole
- * thing reads as one continuous motion.
+ * Preloader — Pure white stage featuring a sculpted 3D "m" spinning with
+ * designer easing while page fonts and hero film load. Once ready, the "m"
+ * locks cleanly to 0deg and flattens into 2D while "orrow" reveals beside it
+ * via blur-fade, then the mark dissolves and reveals the rising Hero stage.
  */
 export default function Preloader({ onReveal, onDone }) {
-  const root = useRef(null);
-  const sentenceRefs = useRef([]);
-  const { contextSafe } = useGSAP(
-    () => {
-      // Reduced motion: skip the performance, hand off immediately.
+  const rootRef = useRef(null);
+  const groupRef = useRef(null);
+  const mSpinRef = useRef(null);
+  const depthRefs = useRef([]);
+  const orrowRef = useRef(null);
+
+  useGSAP(
+    (_, contextSafe) => {
       if (prefersReducedMotion()) {
-        gsap.set(root.current, { autoAlpha: 0 });
+        gsap.set(rootRef.current, { autoAlpha: 0 });
         onReveal?.();
         onDone?.();
         return;
       }
 
-      const build = () => {
-        const tl = gsap.timeline({
-          defaults: { ease: "power3.out" },
-        });
+      CustomEase.create("morrowSpin", "M0,0 C0.65,0 0.22,1 1,1");
 
-        sentenceRefs.current.forEach((el, i) => {
-          if (!el) return;
+      const group = groupRef.current;
+      const mSpin = mSpinRef.current;
+      const orrow = orrowRef.current;
+      if (!group || !mSpin || !orrow) return;
 
-          const split = new SplitText(el, {
-            type: "words",
-            wordsClass: "pre-word",
-          });
-          const words = split.words;
+      // Measure "orrow" width so the lone 3D "m" starts centered on screen
+      const orrowWidth = orrow.getBoundingClientRect().width;
+      gsap.set(group, { x: orrowWidth / 2, autoAlpha: 1 });
+      gsap.set(orrow, { opacity: 0, filter: "blur(12px)", y: 6 });
+      gsap.set(mSpin, { rotationY: 0, rotationX: 10 });
 
-          // Reveal the sentence container (visibility) so words can show.
-          tl.set(el, { autoAlpha: 1 }, i === 0 ? 0.15 : "+=0.1")
-            // Per-word: blur + rise + fade in.
-            .fromTo(
-              words,
-              { opacity: 0, y: 26, filter: "blur(12px)" },
-              {
-                opacity: 1,
-                y: 0,
-                filter: "blur(0px)",
-                duration: 0.75,
-                stagger: 0.07,
-              },
-              "<"
-            )
-            // Hold, then dissolve word-by-word (blur back + lift).
-            .to(
-              words,
-              {
-                opacity: 0,
-                y: -18,
-                filter: "blur(10px)",
-                duration: 0.55,
-                ease: "power2.in",
-                stagger: { each: 0.02, from: "end" },
-              },
-              "+=0.6"
-            )
-            // Hide the container again so nothing lingers.
-            .set(el, { autoAlpha: 0 });
-        });
+      let spinCount = 0;
+      let isLoaded = false;
+      let finishStarted = false;
 
-        // Wipe the overlay up to reveal the hero underneath. onReveal fires the
-        // instant the wipe begins so the hero can animate in *beneath* it for a
-        // seamless handoff; onDone fires once it's fully gone so we can unmount.
-        tl.to(
-          root.current,
-          {
-            yPercent: -100,
-            duration: 1,
-            ease: "power4.inOut",
-            onStart: () => onReveal?.(),
+      const finishSequence = contextSafe(() => {
+        if (finishStarted) return;
+        finishStarted = true;
+
+        const targetAngle = Math.max(2, spinCount) * 360;
+        const tl = gsap.timeline();
+
+        // 1. Complete final revolution smoothly to front-facing 0deg and level 2D tilt
+        tl.to(mSpin, {
+          rotationY: targetAngle,
+          rotationX: 0,
+          duration: 0.78,
+          ease: "power3.out",
+        })
+          // 2. Flatten 3D depth slices seamlessly into flat 2D typography
+          .to(
+            depthRefs.current.filter(Boolean),
+            {
+              z: 0,
+              opacity: 0,
+              duration: 0.45,
+              ease: "power3.out",
+            },
+            "<0.12"
+          )
+          // 3. Glide wordmark to true center and blur-reveal "orrow" beside "m"
+          .to(
+            group,
+            {
+              x: 0,
+              duration: 0.65,
+              ease: "power3.out",
+            },
+            "<"
+          )
+          .to(
+            orrow,
+            {
+              opacity: 1,
+              y: 0,
+              filter: "blur(0px)",
+              duration: 0.68,
+              ease: "power3.out",
+              clearProps: "filter",
+            },
+            "<0.08"
+          )
+          // 4. Hold briefly on the complete 2D "morrow" mark, then dissolve
+          .to(
+            group,
+            {
+              opacity: 0,
+              filter: "blur(10px)",
+              y: -8,
+              duration: 0.45,
+              ease: "power2.in",
+            },
+            "+=0.45"
+          )
+          // 5. Fade white preloader away while Hero rises from bottom underneath
+          .to(
+            rootRef.current,
+            {
+              autoAlpha: 0,
+              duration: 0.5,
+              ease: "power2.inOut",
+              onStart: () => onReveal?.(),
+            },
+            "-=0.15"
+          )
+          .eventCallback("onComplete", () => onDone?.());
+      });
+
+      const runSpinCycle = contextSafe(() => {
+        if (finishStarted) return;
+        spinCount += 1;
+        gsap.to(mSpin, {
+          rotationY: spinCount * 360,
+          duration: 0.95,
+          ease: "morrowSpin",
+          onComplete: () => {
+            if (isLoaded && spinCount >= 2) {
+              finishSequence();
+            } else {
+              runSpinCycle();
+            }
           },
-          "+=0.1"
-        ).eventCallback("onComplete", () => onDone?.());
-      };
+        });
+      });
 
-      // Split only once webfonts are ready to avoid layout shift. Wrap the
-      // deferred call in contextSafe so the tweens still register to the context.
-      if (document.fonts && document.fonts.status !== "loaded") {
-        document.fonts.ready.then(contextSafe(build));
-      } else {
-        build();
-      }
+      runSpinCycle();
+
+      const waitFonts = document.fonts ? document.fonts.ready : Promise.resolve();
+      const waitVideo = new Promise((resolve) => {
+        const video = document.querySelector("video");
+        if (!video || video.readyState >= 3) {
+          resolve();
+          return;
+        }
+        const done = () => {
+          video.removeEventListener("canplay", done);
+          video.removeEventListener("loadeddata", done);
+          resolve();
+        };
+        video.addEventListener("canplay", done, { once: true });
+        video.addEventListener("loadeddata", done, { once: true });
+        setTimeout(resolve, 2200);
+      });
+
+      const safetyCap = setTimeout(() => {
+        isLoaded = true;
+      }, 2800);
+
+      Promise.all([waitFonts, waitVideo]).then(() => {
+        isLoaded = true;
+        clearTimeout(safetyCap);
+      });
+
+      return () => {
+        clearTimeout(safetyCap);
+      };
     },
-    { scope: root }
+    { scope: rootRef }
   );
 
   return (
     <div
-      ref={root}
-      className="bg-cream fixed inset-0 z-50 flex items-center justify-center px-6"
+      ref={rootRef}
+      aria-hidden="true"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-background select-none"
     >
-      <div className="relative flex min-h-[9rem] w-full max-w-3xl items-center justify-center">
-        {SENTENCES.map((sentence, i) => (
-          <p
-            key={i}
-            ref={(el) => (sentenceRefs.current[i] = el)}
-            style={{ visibility: "hidden" }}
-            className="font-display text-ink absolute text-center text-2xl leading-snug font-medium tracking-tight text-balance sm:text-4xl md:text-5xl"
+      <div
+        ref={groupRef}
+        style={{ perspective: "900px", visibility: "hidden" }}
+        className="relative flex items-baseline font-display text-[clamp(2.5rem,5vw,3.9rem)] font-medium tracking-[-0.04em] text-ink"
+      >
+        {/* 3D extruded "m" */}
+        <span
+          ref={mSpinRef}
+          style={{ transformStyle: "preserve-3d" }}
+          className="relative inline-block will-change-transform"
+        >
+          {DEPTH_LAYERS.map((layer, idx) => (
+            <span
+              key={idx}
+              ref={(el) => (depthRefs.current[idx] = el)}
+              aria-hidden="true"
+              style={{
+                transform: `translateZ(${layer.z}px)`,
+                color: layer.color,
+              }}
+              className="pointer-events-none absolute inset-0"
+            >
+              m
+            </span>
+          ))}
+          <span
+            style={{ transform: "translateZ(3px)" }}
+            className="relative inline-block text-ink"
           >
-            {sentence}
-          </p>
-        ))}
+            m
+          </span>
+        </span>
+
+        {/* "orrow" — hidden at SSR, blur-reveals beside "m" as it flattens to 2D */}
+        <span
+          ref={orrowRef}
+          style={{ opacity: 0, filter: "blur(12px)" }}
+          className="inline-block will-change-transform"
+        >
+          orrow
+        </span>
       </div>
     </div>
   );

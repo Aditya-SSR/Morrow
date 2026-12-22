@@ -4,7 +4,7 @@ import "./globals.css";
 const dmSans = DM_Sans({
   variable: "--font-dm-sans",
   subsets: ["latin"],
-  weight: ["400", "500", "700"],
+  weight: ["400", "500", "600"],
   display: "swap",
 });
 
@@ -16,18 +16,17 @@ const inter = Inter({
 });
 
 export const metadata = {
-  title: "Morrow — Every future deserves a beginning",
+  title: "Morrow — A world where everyone belongs",
   description:
-    "Morrow is a foundation creating pathways to education, mentorship, and opportunity for the next generation. Based in Seoul, Korea.",
+    "Headquartered in Boston, Massachusetts, Morrow operates free elder care houses and children's homes across America alongside solar boreholes, rural clinics, and orphanage schools in East Africa.",
 };
 
 export default function RootLayout({ children }) {
   return (
     <html lang="en" className={`${dmSans.variable} ${inter.variable}`}>
-      <body className="bg-cream font-display text-ink antialiased">
+      <body className="bg-background text-ink antialiased">
         {children}
       </body>
     </html>
   );
 }
-

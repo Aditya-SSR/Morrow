@@ -39,3 +39,11 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local agent skills & reference assets
+/.agents/
+/.claude/
+/agent/
+/SKILL.md
+/skills-lock.json
+/public/landingpage11.png

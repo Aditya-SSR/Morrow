@@ -1,21 +1,29 @@
 @import "tailwindcss";
 
 :root {
-  --cream: #f4f1ea;
-  --cream-deep: #ece8df;
-  --ink: #1b1a17;
-  --ink-soft: #5b5952;
-  --ink-faint: #a3a099;
+  --bg: #ffffff;
+  --surface: #f7f7f5;
+  --surface-raised: #efefe9;
+  --ink: #111110;
+  --ink-secondary: #54534e;
+  --ink-muted: #787670;
+  --hairline: rgba(17, 17, 16, 0.09);
+  --hairline-strong: rgba(17, 17, 16, 0.16);
+  --accent: #2c4a3e;
+  --accent-soft: #eef2ef;
 }
 
 @theme inline {
-  --color-background: var(--cream);
+  --color-background: var(--bg);
   --color-foreground: var(--ink);
-  --color-cream: var(--cream);
-  --color-cream-deep: var(--cream-deep);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
   --color-ink: var(--ink);
-  --color-ink-soft: var(--ink-soft);
-  --color-ink-faint: var(--ink-faint);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-ink-muted: var(--ink-muted);
+  --color-hairline: var(--hairline);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
   --font-sans: var(--font-dm-sans);
   --font-display: var(--font-dm-sans);
   --font-body: var(--font-inter);
@@ -26,12 +34,14 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
+    background-color: var(--bg);
+    color: var(--ink);
   }
 
   body {
-    background-color: var(--cream);
+    background-color: var(--bg);
     color: var(--ink);
-    font-family: var(--font-dm-sans), Arial, Helvetica, sans-serif;
+    font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
     overflow-x: hidden;
     min-height: 100vh;
     font-kerning: normal;
@@ -39,8 +49,23 @@
 
   ::selection {
     background-color: var(--ink);
-    color: var(--cream);
+    color: var(--bg);
   }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Smooth hairline rule */
+.hairline-t {
+  border-top: 1px solid var(--hairline);
+}
+.hairline-b {
+  border-bottom: 1px solid var(--hairline);
+}
+.hairline-box {
+  border: 1px solid var(--hairline);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -52,4 +77,3 @@
     transition-duration: 0.01ms !important;
   }
 }
-

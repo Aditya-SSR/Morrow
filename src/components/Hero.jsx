@@ -1,131 +1,217 @@
 ﻿"use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
-import { SplitText } from "gsap/SplitText";
+import { CustomEase } from "gsap/CustomEase";
+import { ArrowDownRight } from "lucide-react";
+import RevealText from "@/components/RevealText";
 import { prefersReducedMotion } from "@/lib/motion";
 
-gsap.registerPlugin(useGSAP, SplitText);
+gsap.registerPlugin(useGSAP, CustomEase);
 
 /**
- * Hero — the landing composition. Once the preloader begins wiping away (`ready`),
- * the text reveals word-by-word with the same blur-fade used in the intro, so the
- * two read as one continuous motion. A magnetic pull on the black CTA gives it a
- * physical response.
- *
- * Props:
- *  - ready: boolean — flips true when the preloader starts its wipe.
+ * Hero — Full-viewport documentary field film that rises cleanly from below,
+ * pauses, zooms to fit the screen, and reveals only the bottom-left tagline
+ * and bottom-right narrative + Discover our story CTA.
  */
-export default function Hero({ ready }) {
-  const root = useRef(null);
+export default function Hero({ ready, heroMedia, onStageSettled }) {
+  const rootRef = useRef(null);
+  const stageRef = useRef(null);
+  const videoElRef = useRef(null);
   const ctaRef = useRef(null);
-  const { contextSafe } = useGSAP(
-    () => {
+  const [textReady, setTextReady] = useState(false);
+
+  useGSAP(
+    (_, contextSafe) => {
       if (!ready) return;
-      if (prefersReducedMotion()) return; // leave everything in its natural state
 
-      const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
+      if (prefersReducedMotion()) {
+        gsap.set(stageRef.current, {
+          autoAlpha: 1,
+          yPercent: 0,
+          scale: 1,
+          borderRadius: "0px",
+        });
+        setTextReady(true);
+        onStageSettled?.();
+        return;
+      }
 
-      // Wordmark.
-      tl.from("[data-hero='mark']", { autoAlpha: 0, y: 10, duration: 0.6 }, 0.05);
+      CustomEase.create("heroRise", "M0,0 C0.16,1 0.3,1 1,1");
+      CustomEase.create("heroFit", "M0,0 C0.76,0 0.18,1 1,1");
 
-      // Headline — same blur-fade as the preloader, revealed word-by-word.
-      const headline = new SplitText("[data-hero='headline']", {
-        type: "words",
-        wordsClass: "hero-word",
-      });
+      const tl = gsap.timeline();
+
+      // Stage 1: Rises slowly from the bottom and settles to a poised hover
       tl.fromTo(
-        headline.words,
-        { opacity: 0, y: 26, filter: "blur(12px)" },
+        stageRef.current,
         {
-          opacity: 1,
+          autoAlpha: 0,
+          yPercent: 26,
+          scale: 0.82,
+          borderRadius: "28px",
+        },
+        {
+          autoAlpha: 1,
+          yPercent: 0,
+          scale: 0.87,
+          borderRadius: "20px",
+          duration: 0.95,
+          ease: "heroRise",
+        }
+      )
+        // Stage 2: Poised stop, then zoom smoothly to fit the entire screen
+        .to(
+          stageRef.current,
+          {
+            scale: 1,
+            borderRadius: "0px",
+            duration: 0.95,
+            ease: "heroFit",
+          },
+          "+=0.14"
+        )
+        // Stage 3: Trigger Hero & Navbar text reveals as the frame fits full-screen
+        .add(
+          contextSafe(() => {
+            setTextReady(true);
+            onStageSettled?.();
+          }),
+          "-=0.22"
+        );
+
+      if (videoElRef.current) {
+        tl.fromTo(
+          videoElRef.current,
+          { scale: 1.08 },
+          { scale: 1, duration: 1.85, ease: "power3.out" },
+          0
+        );
+      }
+    },
+    { scope: rootRef, dependencies: [ready] }
+  );
+
+  useGSAP(
+    () => {
+      if (!textReady || !ctaRef.current || prefersReducedMotion()) return;
+      gsap.fromTo(
+        ctaRef.current,
+        { autoAlpha: 0, y: 8, filter: "blur(10px)" },
+        {
+          autoAlpha: 1,
           y: 0,
           filter: "blur(0px)",
-          duration: 0.85,
-          stagger: 0.055,
-        },
-        0.15
+          duration: 0.72,
+          ease: "power3.out",
+          clearProps: "filter",
+        }
       );
-
-      // CTA — settle in beneath the type.
-      tl.from(
-        "[data-hero='cta']",
-        { autoAlpha: 0, y: 18, duration: 0.7 },
-        "-=0.45"
-      );
-
-      // Magnetic button — physical response tied to pointer position.
-      const cta = ctaRef.current;
-      if (!cta) return;
-      const xTo = gsap.quickTo(cta, "x", { duration: 0.4, ease: "power3" });
-      const yTo = gsap.quickTo(cta, "y", { duration: 0.4, ease: "power3" });
-
-      const move = contextSafe((e) => {
-        const r = cta.getBoundingClientRect();
-        xTo((e.clientX - (r.left + r.width / 2)) * 0.3);
-        yTo((e.clientY - (r.top + r.height / 2)) * 0.3);
-      });
-      const leave = contextSafe(() => {
-        xTo(0);
-        yTo(0);
-      });
-
-      cta.addEventListener("pointermove", move);
-      cta.addEventListener("pointerleave", leave);
-      return () => {
-        cta.removeEventListener("pointermove", move);
-        cta.removeEventListener("pointerleave", leave);
-      };
     },
-    { scope: root, dependencies: [ready] }
+    { scope: rootRef, dependencies: [textReady] }
   );
+
+  const scrollToSection = (id) => {
+    const el = document.querySelector(id);
+    if (el && window.__morrowLenis) {
+      window.__morrowLenis.scrollTo(el, { offset: -24, duration: 1.2 });
+    } else if (el) {
+      el.scrollIntoView({ behavior: "smooth" });
+    }
+  };
 
   return (
     <section
-      ref={root}
-      className="bg-cream relative flex min-h-screen flex-col justify-between overflow-hidden px-6 pt-8 pb-14 sm:px-10"
+      id="top"
+      ref={rootRef}
+      className="relative min-h-[100svh] w-full overflow-hidden bg-background"
     >
-      {/* Top — wordmark */}
-      <header className="flex w-full items-center justify-start">
-        <a
-          href="/"
-          data-hero="mark"
-          className="font-display text-ink text-lg font-bold tracking-tight"
-        >
-          morrow
-        </a>
-      </header>
+      <div
+        ref={stageRef}
+        style={{ visibility: "hidden" }}
+        className="relative min-h-[100svh] w-full overflow-hidden bg-ink text-white will-change-transform"
+      >
+        {/* Full-screen documentary video */}
+        <div className="absolute inset-0 overflow-hidden">
+          {heroMedia?.videoSrc ? (
+            <video
+              ref={videoElRef}
+              src={heroMedia.videoSrc}
+              poster={heroMedia.posterSrc}
+              autoPlay
+              loop
+              muted
+              playsInline
+              preload="auto"
+              className="h-full w-full object-cover will-change-transform"
+            />
+          ) : (
+            heroMedia?.posterSrc && (
+              <img
+                src={heroMedia.posterSrc}
+                alt={heroMedia.caption || "Morrow field dispatch"}
+                className="h-full w-full object-cover"
+              />
+            )
+          )}
 
-      {/* Center — the layered statement */}
-      <div className="flex flex-1 flex-col items-center justify-center text-center">
-        <h1
-          data-hero="headline"
-          className="font-display text-ink max-w-4xl text-[11vw] leading-[0.98] font-bold tracking-[-0.03em] text-balance sm:text-6xl md:text-7xl"
-        >
-          Every future deserves a beginning.
-          <span className="text-ink-soft mt-1 block">
-            Morrow makes it possible
-          </span>
-        </h1>
-
-        <a
-          href="#mission"
-          data-hero="cta"
-          ref={ctaRef}
-          className="group bg-ink text-cream hover:bg-ink/90 mt-11 inline-flex items-center gap-3 rounded-full px-7 py-3.5 transition-colors duration-300"
-        >
-          <span className="font-body text-sm font-medium">
-            Discover our mission
-          </span>
-          <span
-            aria-hidden
-            className="bg-cream inline-block h-1.5 w-1.5 rounded-full transition-transform duration-300 group-hover:scale-150"
+          {/* Subtle top & bottom gradient scrim for clean legibility */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/35 via-black/15 to-black/75"
           />
-        </a>
-      </div>
+        </div>
 
-      {/* Kept intentionally empty — the composition breathes with nothing below. */}
+        {/* Minimalist Bottom-Left Tagline + Bottom-Right Rectangular Wrapped Lockup */}
+        <div
+          style={{ opacity: textReady ? 1 : 0 }}
+          className="relative z-10 flex min-h-[100svh] w-full flex-col justify-end px-5 pt-20 pb-6 transition-opacity duration-500 sm:px-7 sm:pb-7"
+        >
+          <div className="flex w-full flex-col justify-between gap-6 lg:flex-row lg:items-end">
+            {/* Bottom left extreme — Tagline */}
+            <div className="max-w-xl">
+              <h1 className="font-display text-[clamp(2.2rem,4.6vw,4.35rem)] leading-[1.02] font-medium tracking-[-0.03em] text-white">
+                <RevealText as="span" mode="hero" ready={textReady}>
+                  A world where everyone belongs.
+                </RevealText>
+              </h1>
+            </div>
+
+            {/* Bottom right extreme — Rectangular box where text wraps around button after line 1 */}
+            <div className="w-full max-w-[27rem] text-left">
+              <p className="font-body text-[14px] leading-[1.6] text-white/88">
+                <RevealText as="span" mode="hero" ready={textReady}>
+                  Headquartered in Boston, Massachusetts, Morrow
+                </RevealText>{" "}
+                <a
+                  ref={ctaRef}
+                  href="#mission"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    scrollToSection("#mission");
+                  }}
+                  style={{ visibility: "hidden" }}
+                  className="group float-right mt-1 mb-1 ml-3 inline-flex h-8 items-center gap-1.5 rounded-full bg-white px-4 font-body text-xs font-medium text-ink transition-colors duration-200 hover:bg-surface active:scale-[0.98]"
+                >
+                  <RevealText as="span" mode="hero" ready={textReady}>
+                    Discover our story
+                  </RevealText>
+                  <ArrowDownRight
+                    className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:translate-y-0.5"
+                    strokeWidth={1.5}
+                  />
+                </a>
+                <RevealText as="span" mode="hero" ready={textReady}>
+                  operates free elder care houses and children&apos;s homes
+                  across America alongside solar boreholes, rural clinics, and
+                  orphanage schools in East Africa.
+                </RevealText>
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
     </section>
   );
 }

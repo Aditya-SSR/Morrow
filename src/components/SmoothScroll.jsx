@@ -9,18 +9,14 @@ import { prefersReducedMotion } from "@/lib/motion";
 gsap.registerPlugin(ScrollTrigger);
 
 /**
- * SmoothScroll — wires Lenis (inertia) into GSAP's ticker so ScrollTrigger
- * reads true scroll position. Follows the canonical Lenis + GSAP handshake:
- * drive lenis.raf from gsap.ticker and keep ScrollTrigger in sync.
- *
- * Props:
- *  - locked: boolean — while true, scroll is frozen (used during the preloader).
+ * SmoothScroll — wires Lenis inertia into GSAP's ticker so ScrollTrigger
+ * reads true scroll position. Locks scrolling during preloader or open menu.
  */
 export default function SmoothScroll({ children, locked = false }) {
   const lenisRef = useRef(null);
 
   useEffect(() => {
-    if (prefersReducedMotion()) return; // native scroll, no inertia (Apple a11y rule)
+    if (prefersReducedMotion()) return;
 
     const lenis = new Lenis({
       duration: 1.15,
@@ -29,6 +25,7 @@ export default function SmoothScroll({ children, locked = false }) {
       touchMultiplier: 1.5,
     });
     lenisRef.current = lenis;
+    window.__morrowLenis = lenis;
 
     lenis.on("scroll", ScrollTrigger.update);
 
@@ -42,6 +39,7 @@ export default function SmoothScroll({ children, locked = false }) {
       gsap.ticker.remove(raf);
       lenis.destroy();
       lenisRef.current = null;
+      delete window.__morrowLenis;
     };
   }, []);
 

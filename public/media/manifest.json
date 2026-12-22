@@ -1,0 +1,153 @@
+{
+  "video": {
+    "filename": "hero-film.mp4",
+    "poster": "hero-poster.jpg",
+    "size_bytes": 4953998
+  },
+  "photos": [
+    {
+      "filename": "morrow-founders-group.jpg",
+      "width": 1344,
+      "height": 756,
+      "orientation": "landscape",
+      "category": "Trustees",
+      "branch": "Portland, OR",
+      "caption": "Morrow trustees and regional directors reviewing annual relief budgets and site plans in Portland"
+    },
+    {
+      "filename": "morrow-elder-care.jpg",
+      "width": 1152,
+      "height": 864,
+      "orientation": "landscape",
+      "category": "Elder Care",
+      "branch": "Portland, OR",
+      "caption": "Caregivers and volunteers sharing afternoon tea and photo albums with residents at Hawthorne Elder House"
+    },
+    {
+      "filename": "morrow-savannah-elder-walk.jpg",
+      "width": 864,
+      "height": 1152,
+      "orientation": "portrait",
+      "category": "Elder Care",
+      "branch": "Savannah, GA",
+      "caption": "Evening garden walk with seniors and residential caregivers under Savannah live oaks"
+    },
+    {
+      "filename": "morrow-detroit-children-home.jpg",
+      "width": 1152,
+      "height": 864,
+      "orientation": "landscape",
+      "category": "Orphanages",
+      "branch": "Detroit, MI",
+      "caption": "House mentors serving warm supper and evening storybooks at Morrow Children's House in Detroit"
+    },
+    {
+      "filename": "morrow-detroit-fellowship.jpg",
+      "width": 864,
+      "height": 1152,
+      "orientation": "portrait",
+      "category": "Orphanages",
+      "branch": "Detroit, MI",
+      "caption": "Youth residential scholars learning architectural timber craft with senior guild mentors"
+    },
+    {
+      "filename": "morrow-kenya-school.jpg",
+      "width": 1152,
+      "height": 864,
+      "orientation": "landscape",
+      "category": "Africa Aid",
+      "branch": "Nairobi, Kenya",
+      "caption": "Morrow volunteers and Kenyan educators sharing illustrated books and clean water flasks at Rift Valley Primary"
+    },
+    {
+      "filename": "morrow-albuquerque-table.jpg",
+      "width": 1152,
+      "height": 864,
+      "orientation": "landscape",
+      "category": "Field Kitchens",
+      "branch": "Albuquerque, NM",
+      "caption": "Volunteers preparing fresh farm crates and communal meals at the Albuquerque courtyard kitchen"
+    },
+    {
+      "filename": "africa-water-pump.jpg",
+      "width": 2000,
+      "height": 1328,
+      "orientation": "landscape",
+      "category": "Africa Aid",
+      "branch": "Arusha, Tanzania",
+      "caption": "Mother with child drawing clean borehole water at a newly commissioned community pump"
+    },
+    {
+      "filename": "africa-water-village.jpg",
+      "width": 2000,
+      "height": 1328,
+      "orientation": "landscape",
+      "category": "Africa Aid",
+      "branch": "Nairobi, Kenya",
+      "caption": "Neighbors gathering beneath palms to inaugurate a solar-fed village water station"
+    },
+    {
+      "filename": "africa-crate-supply.jpg",
+      "width": 1024,
+      "height": 683,
+      "orientation": "landscape",
+      "category": "Africa Aid",
+      "branch": "Arusha, Tanzania",
+      "caption": "Field staff carrying seed and nutrition crates to a rural cooperative farm"
+    },
+    {
+      "filename": "africa-classroom-hands.jpg",
+      "width": 2000,
+      "height": 1333,
+      "orientation": "landscape",
+      "category": "Orphanages",
+      "branch": "Nairobi, Kenya",
+      "caption": "Students raising hands during morning literacy class at a Morrow partner children's school"
+    },
+    {
+      "filename": "africa-mentor-reading.jpg",
+      "width": 2000,
+      "height": 1332,
+      "orientation": "landscape",
+      "category": "Orphanages",
+      "branch": "Arusha, Tanzania",
+      "caption": "Volunteer educator reviewing digital lessons with residential school youths"
+    },
+    {
+      "filename": "africa-map-lesson.jpg",
+      "width": 2000,
+      "height": 1124,
+      "orientation": "landscape",
+      "category": "Africa Aid",
+      "branch": "Nairobi, Kenya",
+      "caption": "Classroom geography session using donated globes and learning kits"
+    },
+    {
+      "filename": "africa-health-outreach.jpg",
+      "width": 2000,
+      "height": 1600,
+      "orientation": "landscape",
+      "category": "Africa Aid",
+      "branch": "Arusha, Tanzania",
+      "caption": "Community health workers completing evening sanitation and clinical training"
+    },
+    {
+      "filename": "africa-health-nurses.jpg",
+      "width": 2000,
+      "height": 1332,
+      "orientation": "landscape",
+      "category": "Africa Aid",
+      "branch": "Nairobi, Kenya",
+      "caption": "Rural clinic nurses standing outside a maternal and pediatric care outpost"
+    },
+    {
+      "filename": "us-food-bank-volunteers.jpg",
+      "width": 2000,
+      "height": 1333,
+      "orientation": "landscape",
+      "category": "Field Kitchens",
+      "branch": "Detroit, MI",
+      "caption": "Local volunteers coordinating weekly family pantry boxes at the community distribution hall"
+    }
+  ]
+}
